@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrepFlow — Catering Prep List Generator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#fafbfd;color:#1e293b;min-height:100vh}
+.header{background:#fff;border-bottom:1px solid #e2e8f0;padding:16px 32px;display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:22px;font-weight:700;color:#0f172a}
+.header h1 span{color:#f97316}
+.badge{background:#ecfdf5;color:#059669;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+.dot.green{background:#22c55e;box-shadow:0 0 6px rgba(34,197,94,.4)}
+.dot.orange{background:#f59e0b;box-shadow:0 0 6px rgba(245,158,11,.4)}
+.tabs{display:flex;gap:0;background:#fff;border-bottom:1px solid #e2e8f0;padding:0 32px}
+.tab{padding:14px 24px;cursor:pointer;font-size:14px;font-weight:500;color:#64748b;border-bottom:2px solid transparent;transition:all .2s}
+.tab:hover{color:#f97316}
+.tab.active{color:#f97316;border-bottom-color:#f97316}
+.content{max-width:1100px;margin:24px auto;padding:0 24px;animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes barGrow{from{width:0}}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card h3{font-size:15px;font-weight:600;margin-bottom:12px;color:#0f172a}
+.info-card{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:16px;margin-bottom:16px}
+.info-card h4{font-size:14px;font-weight:600;color:#c2410c;margin-bottom:6px}
+.info-card p{font-size:13px;color:#475569;line-height:1.6}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.5px;padding:10px 14px;border-bottom:2px solid #e2e8f0}
+td{padding:12px 14px;border-bottom:1px solid #f1f5f9;font-size:14px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.form-field{display:flex;flex-direction:column;gap:6px}
+.form-field label{font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.5px}
+.form-field .value{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;font-size:14px;color:#0f172a}
+.form-field select,.form-field input{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;font-size:14px;color:#0f172a;font-family:inherit}
+.menu-row{display:grid;grid-template-columns:40px 160px 1fr;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.menu-num{font-size:13px;font-weight:700;color:#f97316;text-align:center}
+.menu-cat{background:#fff7ed;color:#c2410c;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;text-align:center}
+.menu-dish{font-size:14px;color:#0f172a;font-weight:500}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600}
+.pill.allergy{background:#fef2f2;color:#dc2626}
+.pill.ok{background:#ecfdf5;color:#059669}
+.prep-section{margin-bottom:24px}
+.prep-section h4{font-size:14px;font-weight:700;color:#0f172a;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px 8px 0 0;margin-bottom:0}
+.prep-section table{border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;overflow:hidden}
+.prep-section th{background:#f8fafc}
+.check{width:18px;height:18px;border:2px solid #d1d5db;border-radius:4px;display:inline-block;cursor:pointer;transition:all .2s;vertical-align:middle}
+.check.done{background:#22c55e;border-color:#22c55e;position:relative}
+.check.done::after{content:'';position:absolute;left:5px;top:2px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.qty{font-weight:600;color:#f97316}
+.db-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.db-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;transition:box-shadow .2s}
+.db-card:hover{box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.db-card h4{font-size:14px;font-weight:600;margin-bottom:4px}
+.db-card .cat{font-size:11px;color:#f97316;font-weight:600;text-transform:uppercase;margin-bottom:8px}
+.db-card ul{list-style:none;padding:0}
+.db-card li{font-size:12px;color:#64748b;padding:3px 0;border-bottom:1px solid #f8fafc}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-bottom:20px}
+.stat-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:20px;text-align:center}
+.stat-card .num{font-size:32px;font-weight:700;color:#f97316}
+.stat-card .label{font-size:13px;color:#64748b;margin-top:4px}
+.bar-wrap{margin-bottom:10px}
+.bar-label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.bar{height:10px;border-radius:99px;background:#f1f5f9;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;animation:barGrow .8s ease forwards}
+.btn{background:#f97316;color:#fff;border:none;padding:10px 20px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .2s}
+.btn:hover{background:#ea580c}
+footer{text-align:center;padding:24px;font-size:13px;color:#94a3b8;border-top:1px solid #e2e8f0;margin-top:32px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+
+<div class="header">
+<h1>🍳 Prep<span>Flow</span></h1>
+<span class="badge"><span class="dot green"></span> Ready to Generate</span>
+</div>
+
+<div class="tabs">
+<div class="tab active" onclick="showTab(0)">Event Setup</div>
+<div class="tab" onclick="showTab(1)">Prep Lists</div>
+<div class="tab" onclick="showTab(2)">Menu Database</div>
+<div class="tab" onclick="showTab(3)">Analytics</div>
+</div>
+
+<!-- Tab 1: Event Setup -->
+<div class="content tab-content" id="tab0">
+<div class="info-card">
+<h4>💡 How It Works</h4>
+<p>Fill in event details, select menu items from the dropdowns, and click "Generate Prep Lists." Quantities auto-scale based on guest count. Each dish breaks out into its own prep sheet with checkboxes for your team.</p>
+</div>
+<div class="card">
+<h3>📋 Event Details</h3>
+<div class="form-grid">
+<div class="form-field"><label>Event Name</label><div class="value">Sydney</div></div>
+<div class="form-field"><label>Address</label><div class="value">SPC</div></div>
+<div class="form-field"><label>Event Date</label><div class="value">9/13/2025</div></div>
+<div class="form-field"><label>Onsite Contact</label><div class="value">Sarah M.</div></div>
+<div class="form-field"><label>Number of Guests</label><div class="value" style="color:#f97316;font-weight:700">25</div></div>
+<div class="form-field"><label>Event Start Time</label><div class="value">4:00 PM</div></div>
+<div class="form-field" style="grid-column:span 2"><label>Allergies</label><div class="value"><span class="pill allergy">1 nut</span> &nbsp;<span class="pill allergy">1 GF vegan</span></div></div>
+</div>
+</div>
+<div class="card">
+<h3>🍽️ Menu Selection (Dropdowns)</h3>
+<div class="menu-row" style="border-bottom:2px solid #e2e8f0"><span class="menu-num">#</span><span style="font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase">Category</span><span style="font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase">Dish</span></div>
+<div class="menu-row"><span class="menu-num">#1</span><span class="menu-cat">Boards</span><span class="menu-dish">Veg - Med Board</span></div>
+<div class="menu-row"><span class="menu-num">#2</span><span class="menu-cat">Passed Apps</span><span class="menu-dish">Vegan Cornbread</span></div>
+<div class="menu-row"><span class="menu-num">#3</span><span class="menu-cat">Passed Apps</span><span class="menu-dish">Beet Appetizer → Sweet Potato Rounds</span></div>
+<div class="menu-row"><span class="menu-num">#4</span><span class="menu-cat">Sides/Salads</span><span class="menu-dish">Focaccia</span></div>
+<div class="menu-row"><span class="menu-num">#5</span><span class="menu-cat">Sides/Salads</span><span class="menu-dish">House Greens</span></div>
+<div class="menu-row"><span class="menu-num">#6</span><span class="menu-cat">Entrées</span><span class="menu-dish">Roasted Chicken</span></div>
+<div class="menu-row"><span class="menu-num">#7</span><span class="menu-cat">Sides/Salads</span><span class="menu-dish">Roasted Veggies</span></div>
+<div class="menu-row"><span class="menu-num">#8</span><span class="menu-cat">Custom</span><span class="menu-dish">Plancha Potatoes</span></div>
+<div style="margin-top:16px;text-align:right"><button class="btn" onclick="showTab(1)">⚡ Generate Prep Lists</button></div>
+</div>
+</div>
+
+<!-- Tab 2: Prep Lists -->
+<div class="content tab-content hidden" id="tab1">
+<div class="info-card">
+<h4>📦 Auto-Generated Prep Sheets</h4>
+<p>Each menu item gets its own prep section. Quantities are scaled for 25 guests. Prep staff checks off items as they go. Print-friendly format.</p>
+</div>
+
+<div class="prep-section">
+<h4>#1 — Veg - Med Board <span style="float:right;font-size:12px;color:#64748b;font-weight:400">25 guests | Allergies: 1 nut, 1 GF vegan</span></h4>
+<table>
+<thead><tr><th>Prep Item</th><th>Quantity</th><th>Prepped?</th><th>Packed?</th><th>Location</th><th>Allergies</th></tr></thead>
+<tbody>
+<tr><td>Yogurt flatbread</td><td class="qty">2 packs</td><td><span class="check done"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Creamy herb dip</td><td class="qty">1 qt</td><td><span class="check done"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Muhamarra</td><td class="qty">1 pint</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td><span class="pill allergy">contains nuts</span></td></tr>
+<tr><td>Cucumbers</td><td class="qty">1 qt</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Pappadums</td><td class="qty">2 packs</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td><span class="pill ok">GF</span></td></tr>
+<tr><td>Veggies (assorted)</td><td class="qty">2 qt</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Pita chips (baked)</td><td class="qty">3 packs</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Marinated Kalamata olives</td><td class="qty">1 pint</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Tzatziki</td><td class="qty">1 qt</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Hummus</td><td class="qty">1 qt</td><td><span class="check done"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Pickled veggies (2 kinds)</td><td class="qty">2 pint</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Garnishes, flowers</td><td class="qty">1 bunch</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prep-section">
+<h4>#2 — Vegan Cornbread <span style="float:right;font-size:12px;color:#64748b;font-weight:400">25 guests</span></h4>
+<table>
+<thead><tr><th>Prep Item</th><th>Quantity</th><th>Prepped?</th><th>Packed?</th><th>Location</th><th>Allergies</th></tr></thead>
+<tbody>
+<tr><td>Bake cornbreads</td><td class="qty">25 each</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td><span class="pill ok">Vegan</span></td></tr>
+<tr><td>Vegan butter</td><td class="qty">1 bag</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Pepper jelly</td><td class="qty">1 pint</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prep-section">
+<h4>#3 — Sweet Potato Rounds (Sub for Beet Ap) <span style="float:right;font-size:12px;color:#64748b;font-weight:400">25 guests</span></h4>
+<table>
+<thead><tr><th>Prep Item</th><th>Quantity</th><th>Prepped?</th><th>Packed?</th><th>Location</th><th>Allergies</th></tr></thead>
+<tbody>
+<tr><td>Sweet potato rounds</td><td class="qty">50 pieces</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Hot honey</td><td class="qty">1 pint</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Spiced pepitas (finely chopped)</td><td class="qty">1 pint</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td><span class="pill allergy">nut-adjacent</span></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prep-section">
+<h4>#6 — Roasted Chicken <span style="float:right;font-size:12px;color:#64748b;font-weight:400">25 guests</span></h4>
+<table>
+<thead><tr><th>Prep Item</th><th>Quantity</th><th>Prepped?</th><th>Packed?</th><th>Location</th><th>Allergies</th></tr></thead>
+<tbody>
+<tr><td>Chicken thigh or statler on brine</td><td class="qty">25 pieces</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Chicken off brine</td><td class="qty">—</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Sunflower seed pesto</td><td class="qty">1 qt</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Chicken jus</td><td class="qty">1 qt</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Herbs for garnish</td><td class="qty">1 bunch</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Butter for finishing</td><td class="qty">4 oz</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+<tr><td>Edible flowers</td><td class="qty">1 bunch</td><td><span class="check"></span></td><td><span class="check"></span></td><td></td><td></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<!-- Tab 3: Menu Database -->
+<div class="content tab-content hidden" id="tab2">
+<div class="info-card">
+<h4>🗄️ Menu Item Database</h4>
+<p>Your master library of dishes and their prep items. Each dish stores default ingredients and base quantities. Select from these when building event menus. Add new dishes anytime.</p>
+</div>
+<div class="db-grid">
+<div class="db-card"><div class="cat">Boards</div><h4>Veg - Med Board</h4><ul><li>Yogurt flatbread</li><li>Creamy herb dip</li><li>Muhamarra</li><li>Cucumbers</li><li>Pappadums</li><li>Veggies (2 kinds)</li><li>Pita chips</li><li>Olives</li><li>Tzatziki</li><li>Hummus</li><li>Pickled veggies</li><li>Garnishes</li></ul></div>
+<div class="db-card"><div class="cat">Boards</div><h4>Autumn Board</h4><ul><li>Hummus</li><li>Pickled veggies</li><li>Carrot chutney</li><li>Farmers cheese</li><li>Beets (cubed)</li><li>Spiced pepitas</li><li>Skewers</li><li>Coconut cornbreads</li><li>Pita chips</li><li>Crostini</li></ul></div>
+<div class="db-card"><div class="cat">Passed Apps</div><h4>Vegan Cornbread</h4><ul><li>Bake cornbreads</li><li>Vegan butter</li><li>Pepper jelly</li></ul></div>
+<div class="db-card"><div class="cat">Passed Apps</div><h4>Smoked Sausage</h4><ul><li>Sausages smoked</li><li>Brioche rounds</li><li>Mustard glaze</li><li>B&B pickle</li></ul></div>
+<div class="db-card"><div class="cat">Passed Apps</div><h4>Lobster Brulée</h4><ul><li>Brioche rounds</li><li>Bechamel with herb</li><li>Lobster pulled</li></ul></div>
+<div class="db-card"><div class="cat">Entrées</div><h4>Roasted Chicken</h4><ul><li>Chicken (brine)</li><li>Sunflower pesto</li><li>Chicken jus</li><li>Herbs</li><li>Butter</li><li>Edible flowers</li></ul></div>
+<div class="db-card"><div class="cat">Entrées</div><h4>Short Ribs</h4><ul><li>Agrodolce sauce</li><li>Short ribs cooked</li><li>Carrot julienne</li><li>Fennel julienne</li><li>Parsley</li></ul></div>
+<div class="db-card"><div class="cat">Sides/Salads</div><h4>House Greens</h4><ul><li>Edible flowers</li><li>Greens (washed)</li><li>Cider vin</li><li>Carrot (shaved)</li><li>Cucumber (sliced)</li><li>Radish (julienne)</li></ul></div>
+<div class="db-card"><div class="cat">Custom</div><h4>Plancha Potatoes</h4><ul><li>Fingerlings (blanched)</li><li>Garlic butter</li><li>Herbs</li></ul></div>
+</div>
+</div>
+
+<!-- Tab 4: Analytics -->
+<div class="content tab-content hidden" id="tab3">
+<div class="stat-grid">
+<div class="stat-card"><div class="num">47</div><div class="label">Events This Season</div></div>
+<div class="stat-card"><div class="num" style="color:#22c55e">94%</div><div class="label">Prep Completion Rate</div></div>
+<div class="stat-card"><div class="num">1,240</div><div class="label">Total Guests Served</div></div>
+<div class="stat-card"><div class="num" style="color:#3b82f6">18</div><div class="label">Unique Dishes</div></div>
+</div>
+<div class="card">
+<h3>🍽️ Most Requested Dishes</h3>
+<div style="padding:8px 0">
+<div class="bar-wrap"><div class="bar-label"><span>House Greens</span><span>38 events</span></div><div class="bar"><div class="bar-fill" style="width:81%;background:#f97316"></div></div></div>
+<div class="bar-wrap"><div class="bar-label"><span>Roasted Chicken</span><span>35 events</span></div><div class="bar"><div class="bar-fill" style="width:74%;background:#f97316"></div></div></div>
+<div class="bar-wrap"><div class="bar-label"><span>Veg - Med Board</span><span>32 events</span></div><div class="bar"><div class="bar-fill" style="width:68%;background:#f97316"></div></div></div>
+<div class="bar-wrap"><div class="bar-label"><span>Focaccia</span><span>30 events</span></div><div class="bar"><div class="bar-fill" style="width:64%;background:#f97316"></div></div></div>
+<div class="bar-wrap"><div class="bar-label"><span>Roasted Veggies</span><span>28 events</span></div><div class="bar"><div class="bar-fill" style="width:60%;background:#f97316"></div></div></div>
+</div>
+</div>
+<div class="card">
+<h3>⚠️ Allergy Tracking</h3>
+<table>
+<thead><tr><th>Allergy Type</th><th>Frequency</th><th>Last Event</th></tr></thead>
+<tbody>
+<tr><td>Nut allergy</td><td>14 events (30%)</td><td>Sydney — Sep 13</td></tr>
+<tr><td>Gluten-free</td><td>22 events (47%)</td><td>Sydney — Sep 13</td></tr>
+<tr><td>Vegan</td><td>18 events (38%)</td><td>Sydney — Sep 13</td></tr>
+<tr><td>Pescatarian</td><td>8 events (17%)</td><td>Mike & Michelle — Oct 13</td></tr>
+<tr><td>Shellfish</td><td>5 events (11%)</td><td>Mike & Michelle — Oct 13</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<footer>Built with Google Sheets + Apps Script — Portfolio Demo — AI Automation Specialist</footer>
+
+<script>
+function showTab(n){
+document.querySelectorAll('.tab').forEach(function(t,i){t.classList.toggle('active',i===n)});
+document.querySelectorAll('.tab-content').forEach(function(c,i){c.classList.toggle('hidden',i!==n);if(i===n){c.style.animation='none';c.offsetHeight;c.style.animation='fadeUp .4s ease'}});
+}
+
+// Make checkboxes clickable
+document.querySelectorAll('.check').forEach(function(el){
+el.addEventListener('click',function(){this.classList.toggle('done')});
+});
+</script>
+</body>
+</html>
